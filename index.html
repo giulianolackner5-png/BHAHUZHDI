@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat 3DS</title>
+</head>
+<body style="font-family: sans-serif; max-width: 500px; margin: 20px auto;">
+  <h2>Chat 3DS &lt;-&gt; Web</h2>
+  <div id="chat" style="border:1px solid #ccc; height:300px; overflow-y:scroll; padding:10px; margin-bottom:10px; white-space: pre-wrap;"></div>
+  <form onsubmit="sendMsg(event)">
+    <input id="msg" type="text" placeholder="Ton message..." style="width:75%; padding:8px;" required>
+    <button type="submit" style="padding:8px;">Envoyer</button>
+  </form>
+
+  <script>
+    // CHOISIS UN NOM DE SALON UNIQUE ET SECRET
+    const TOPIC = "mon-salon-secret-3ds-98765";
+
+    async function load() {
+      const r = await fetch(`https://ntfy.sh{TOPIC}/json?poll=1&since=12h`);
+      const text = await r.text();
+      const lines = text.trim().split('\n').filter(Boolean).map(line => {
+        const data = JSON.parse(line);
+        return data.message ? `[${data.title || 'Web'}] : ${data.message}` : null;
+      }).filter(Boolean);
+      document.getElementById('chat').innerText = lines.slice(-15).join('\n') || "Aucun message...";
+    }
+
+    async function sendMsg(e) {
+      e.preventDefault();
+      const input = document.getElementById('msg');
+      await fetch(`https://ntfy.sh{TOPIC}`, {
+        method: 'POST',
+        headers: { 'Title': 'Pote' },
+        body: input.value
+      });
+      input.value = '';
+      load();
+    }
+
+    setInterval(load, 2500);
+    load();
+  </script>
+</body>
+</html>
